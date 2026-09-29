@@ -48,7 +48,7 @@ scale.
 
 ## Where it meets Flutter
 
-Not here. [`pinbench_parts`](https://github.com/PinBench/parts) draws parts,
+Not here. [`pinbench_parts`](https://github.com/PinBench/pinbench/tree/main/packages/pinbench_parts) draws parts,
 holds the shipped catalog (`assets/parts/`), and turns these plain values into
 Flutter ones in `pdl_flutter.dart`.
 

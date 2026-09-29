@@ -1,0 +1,14 @@
+version: 2
+
+updates:
+  # Workflow actions are pinned to commit SHAs; this moves the pins and the
+  # trailing `# vX.Y.Z` comments together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]
