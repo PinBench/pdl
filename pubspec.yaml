@@ -4,11 +4,11 @@ description: >-
   language its behaviour rules are written in, and the model a parsed part
   becomes. Pure Dart — no Flutter — so an editor extension, a linter or a
   command-line validator can read .pdl files exactly as the app does.
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 
 environment:
-  sdk: ^3.10.4
+  sdk: ^3.13.0
 
 dependencies:
   meta: ^1.16.0

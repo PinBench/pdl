@@ -24,7 +24,7 @@ jobs:
         # The floor pubspec.yaml promises, and what everyone is on now. This
         # package is meant for tools other than PinBench, so the floor has to
         # be true, not assumed.
-        sdk: ["3.10.4", stable]
+        sdk: ["3.13.0", stable]
     steps:
       - uses: actions/checkout@v7
 

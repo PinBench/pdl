@@ -38,13 +38,8 @@ typedef PdlValue = Object; // num, bool, String, or PdlColor
 
 /// Thrown when an expression cannot be parsed. Carries the offset so the
 /// caller can point at the offending character.
-class PdlExpressionException implements Exception {
-  final String message;
-  final int offset;
-  final String source;
-
-  const PdlExpressionException(this.message, this.offset, this.source);
-
+class const PdlExpressionException(final String message, final int offset, final String source)
+    implements Exception {
   @override
   String toString() {
     final caret = '${' ' * offset}^';
@@ -57,31 +52,24 @@ class PdlExpressionException implements Exception {
 /// Passing this in rather than letting expressions reach for globals is what
 /// keeps them pure: the same expression with the same context always produces
 /// the same value, which is what makes them testable without a simulation.
-class PdlEvalContext {
+class const PdlEvalContext({
   /// Runtime state declared in the `STATE` section, by id.
-  final Map<String, Object?> state;
+  required final Map<String, Object?> state,
 
   /// Per-instance properties declared in `PROPERTIES`, by id.
-  final Map<String, Object?> properties;
+  required final Map<String, Object?> properties,
 
   /// Analog voltage on a pin, by pin id. Missing pins read 0 V — an
   /// unconnected pin is not an error, it is a floating input.
-  final double Function(String pinId) analog;
+  required final double Function(String pinId) analog,
 
   /// Digital level on a pin. Defaults to the 2.5 V threshold every 5 V logic
   /// family in this simulator uses.
-  final bool Function(String pinId, double threshold) digital;
-
-  const PdlEvalContext({
-    required this.state,
-    required this.properties,
-    required this.analog,
-    required this.digital,
-  });
-
+  required final bool Function(String pinId, double threshold) digital,
+}) {
   /// A context with no pins, for evaluating property-only expressions (a
   /// default value, a size) outside a running simulation.
-  factory PdlEvalContext.static({
+  factory static({
     Map<String, Object?> state = const {},
     Map<String, Object?> properties = const {},
   }) => PdlEvalContext(
@@ -93,11 +81,9 @@ class PdlEvalContext {
 }
 
 /// A parsed, reusable expression. Parse once at load time; evaluate per frame.
-abstract class PdlExpression {
-  const PdlExpression();
-
+abstract class const PdlExpression() {
   /// Parses [source], throwing [PdlExpressionException] if it is malformed.
-  factory PdlExpression.parse(String source) => _Parser(source).parseExpression();
+  factory parse(String source) => _Parser(source).parseExpression();
 
   Object? evaluate(PdlEvalContext context);
 
@@ -126,19 +112,13 @@ bool _toBool(Object? v) => switch (v) {
 // Nodes
 // ---------------------------------------------------------------------------
 
-class _Literal extends PdlExpression {
-  final Object? value;
-  const _Literal(this.value);
+class const _Literal(final Object? value) extends PdlExpression {
   @override
   Object? evaluate(PdlEvalContext context) => value;
 }
 
 /// `state.x`, `prop.y`, or a bare `x` (which reads state then properties).
-class _Path extends PdlExpression {
-  final String scope;
-  final String name;
-  const _Path(this.scope, this.name);
-
+class const _Path(final String scope, final String name) extends PdlExpression {
   @override
   Object? evaluate(PdlEvalContext context) => switch (scope) {
     'state' => context.state[name],
@@ -149,11 +129,7 @@ class _Path extends PdlExpression {
   };
 }
 
-class _Unary extends PdlExpression {
-  final String op;
-  final PdlExpression operand;
-  const _Unary(this.op, this.operand);
-
+class const _Unary(final String op, final PdlExpression operand) extends PdlExpression {
   @override
   Object? evaluate(PdlEvalContext context) {
     final v = operand.evaluate(context);
@@ -161,12 +137,8 @@ class _Unary extends PdlExpression {
   }
 }
 
-class _Binary extends PdlExpression {
-  final String op;
-  final PdlExpression left;
-  final PdlExpression right;
-  const _Binary(this.op, this.left, this.right);
-
+class const _Binary(final String op, final PdlExpression left, final PdlExpression right)
+    extends PdlExpression {
   @override
   Object? evaluate(PdlEvalContext context) {
     // Short-circuit before evaluating the right side, so `a && 1/a` is safe.
@@ -212,22 +184,17 @@ String _display(Object? v) {
   return '${v ?? ''}';
 }
 
-class _Ternary extends PdlExpression {
-  final PdlExpression condition;
-  final PdlExpression ifTrue;
-  final PdlExpression ifFalse;
-  const _Ternary(this.condition, this.ifTrue, this.ifFalse);
-
+class const _Ternary(
+  final PdlExpression condition,
+  final PdlExpression ifTrue,
+  final PdlExpression ifFalse,
+) extends PdlExpression {
   @override
   Object? evaluate(PdlEvalContext context) =>
       _toBool(condition.evaluate(context)) ? ifTrue.evaluate(context) : ifFalse.evaluate(context);
 }
 
-class _Call extends PdlExpression {
-  final String name;
-  final List<PdlExpression> args;
-  const _Call(this.name, this.args);
-
+class const _Call(final String name, final List<PdlExpression> args) extends PdlExpression {
   double _n(PdlEvalContext c, int i) => i < args.length ? args[i].evaluateNumber(c) : 0.0;
 
   /// The pin functions take a *bare identifier* rather than a string, so
@@ -287,19 +254,15 @@ class _Call extends PdlExpression {
 // Parser
 // ---------------------------------------------------------------------------
 
-class _Token {
-  final String type; // 'num','str','color','id','op','eof'
-  final String text;
-  final int offset;
-  const _Token(this.type, this.text, this.offset);
+class const _Token(final String type, final String text, final int offset) {
+  // 'num','str','color','id','op','eof'
 }
 
-class _Parser {
-  final String source;
+class _Parser(final String source) {
   late final List<_Token> _tokens;
   var _index = 0;
 
-  _Parser(this.source) {
+  this {
     _tokens = _tokenize(source);
   }
 

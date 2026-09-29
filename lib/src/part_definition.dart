@@ -22,50 +22,34 @@ import 'resistance.dart';
 /// voltage, whether an LED is lit). Putting a runtime value in `PROPERTIES`
 /// makes it survive across runs, which is almost never what a part wants.
 @immutable
-class PartDefinition {
+class const PartDefinition({
   /// Stable identifier, written explicitly in the file. Used as
   /// `PartModel.definitionId`, so changing it orphans every placed instance in
   /// every saved circuit — treat it as permanent.
-  final String id;
+  required final String id,
 
   /// Display name, shown in the palette and used as the `.cdl` type token.
-  final String name;
+  required final String name,
+  required final VisualDef visual,
+  required final List<PinDef> pins,
 
   /// One-line description for the palette tooltip.
-  final String? description;
+  final String? description,
 
   /// Palette grouping, matching `PartCategory` names.
-  final String? category;
-
-  final VisualDef visual;
-  final List<PinDef> pins;
-  final Map<String, PropertyDef> properties;
-  final Map<String, StateDef> state;
+  final String? category,
+  final Map<String, PropertyDef> properties = const {},
+  final Map<String, StateDef> state = const {},
 
   /// Declarative rules evaluated every simulation frame, in order.
-  final List<BehaviorRule> behavior;
+  final List<BehaviorRule> behavior = const [],
 
   /// Names a Dart behaviour registered in this package, for parts that cannot
   /// be expressed declaratively. Mutually exclusive with [behavior] in
   /// practice, though nothing forbids both.
-  final String? logic;
-
-  final SpiceModelDef? spiceModel;
-
-  const PartDefinition({
-    required this.id,
-    required this.name,
-    required this.visual,
-    required this.pins,
-    this.description,
-    this.category,
-    this.properties = const {},
-    this.state = const {},
-    this.behavior = const [],
-    this.logic,
-    this.spiceModel,
-  });
-
+  final String? logic,
+  final SpiceModelDef? spiceModel,
+}) {
   /// The pin with [id], or null. Linear because parts have a handful of pins;
   /// a map would cost more to build than it saves.
   PinDef? pin(String id) {
@@ -96,118 +80,77 @@ class PartDefinition {
 /// react to state. Both may be present: shapes draw over the SVG, which is how
 /// a static body gets a lit LED or a moving needle on top.
 @immutable
-class VisualDef {
-  /// Path of an SVG, resolved against the `assetDirectory` the file was
-  /// parsed with — for the bundled parts, a Flutter asset key.
-  final String? svgPath;
-
-  final List<ShapeDef> shapes;
-
+class const VisualDef({
   /// Footprint in canvas pixels. Authored in millimetres and converted at
   /// parse time, so a part is drawn the size the real object is.
-  final double width;
-  final double height;
+  required final double width,
+  required final double height,
+
+  /// Path of an SVG, resolved against the `assetDirectory` the file was
+  /// parsed with — for the bundled parts, a Flutter asset key.
+  final String? svgPath,
+  final List<ShapeDef> shapes = const [],
 
   /// Where the part's origin sits inside that footprint.
-  final PdlPoint origin;
-
-  const VisualDef({
-    required this.width,
-    required this.height,
-    this.svgPath,
-    this.shapes = const [],
-    this.origin = PdlPoint.zero,
-  });
-}
+  final PdlPoint origin = PdlPoint.zero,
+});
 
 /// Base class for a vector primitive. [colorExpr] is a PDL expression, so a
 /// shape's colour can follow state — that is what makes a declarative LED
 /// possible.
 @immutable
-abstract class ShapeDef {
+abstract class const ShapeDef({
   /// Optional id, so a `visual.<id>` behaviour rule can address this shape.
-  final String? id;
-  final PdlExpression? colorExpr;
-  final double width;
+  final String? id,
+  final PdlExpression? colorExpr,
+  final double width = 1.0,
+});
 
-  const ShapeDef({this.id, this.colorExpr, this.width = 1.0});
-}
+class const LineShapeDef({
+  required final double x1,
+  required final double y1,
+  required final double x2,
+  required final double y2,
+  super.id,
+  super.colorExpr,
+  super.width,
+}) extends ShapeDef;
 
-class LineShapeDef extends ShapeDef {
-  final double x1;
-  final double y1;
-  final double x2;
-  final double y2;
+class const CircleShapeDef({
+  required final double cx,
+  required final double cy,
+  required final double radius,
+  final bool filled = false,
+  super.id,
+  super.colorExpr,
+  super.width,
+}) extends ShapeDef;
 
-  const LineShapeDef({
-    required this.x1,
-    required this.y1,
-    required this.x2,
-    required this.y2,
-    super.id,
-    super.colorExpr,
-    super.width,
-  });
-}
-
-class CircleShapeDef extends ShapeDef {
-  final double cx;
-  final double cy;
-  final double radius;
-  final bool filled;
-
-  const CircleShapeDef({
-    required this.cx,
-    required this.cy,
-    required this.radius,
-    this.filled = false,
-    super.id,
-    super.colorExpr,
-    super.width,
-  });
-}
-
-class RectShapeDef extends ShapeDef {
-  final double x;
-  final double y;
-  final double w;
-  final double h;
-  final bool filled;
-  final double radius;
-
-  const RectShapeDef({
-    required this.x,
-    required this.y,
-    required this.w,
-    required this.h,
-    this.filled = false,
-    this.radius = 0,
-    super.id,
-    super.colorExpr,
-    super.width,
-  });
-}
+class const RectShapeDef({
+  required final double x,
+  required final double y,
+  required final double w,
+  required final double h,
+  final bool filled = false,
+  final double radius = 0,
+  super.id,
+  super.colorExpr,
+  super.width,
+}) extends ShapeDef;
 
 /// A text label drawn on the part — a pin name, a printed value.
-class TextShapeDef extends ShapeDef {
-  final double x;
-  final double y;
-  final PdlExpression text;
-  final double fontSize;
-
-  const TextShapeDef({
-    required this.x,
-    required this.y,
-    required this.text,
-    this.fontSize = 8,
-    super.id,
-    super.colorExpr,
-    super.width,
-  });
-}
+class const TextShapeDef({
+  required final double x,
+  required final double y,
+  required final PdlExpression text,
+  final double fontSize = 8,
+  super.id,
+  super.colorExpr,
+  super.width,
+}) extends ShapeDef;
 
 /// What a [BehaviorRule] writes to.
-enum PdlTarget {
+enum PdlTarget() {
   /// A declared `STATE` id.
   state,
 
@@ -222,72 +165,66 @@ enum PdlTarget {
 
 /// One `target = expression` line from the `BEHAVIOR` section.
 @immutable
-class BehaviorRule {
-  final PdlTarget target;
-  final String key;
-  final PdlExpression expression;
+class const BehaviorRule({
+  required final PdlTarget target,
+  required final String key,
+  required final PdlExpression expression,
 
   /// The original text, kept for diagnostics — an expression that produces a
   /// surprising number is much easier to chase with the source beside it.
-  final String source;
-
-  const BehaviorRule({
-    required this.target,
-    required this.key,
-    required this.expression,
-    required this.source,
-  });
-
+  required final String source,
+}) {
   @override
   String toString() => '${target.name}.$key = $source';
 }
 
 /// The type of an editable property, which decides its editor widget.
-enum PdlPropertyType { number, string, boolean, color, enumeration }
+enum PdlPropertyType() {
+  number,
+  string,
+  boolean,
+  color,
+  enumeration,
+}
 
 /// A per-instance, user-editable, persisted setting.
 @immutable
-class PropertyDef {
-  final PdlPropertyType type;
-  final Object? defaultValue;
+class const PropertyDef({
+  required final PdlPropertyType type,
+  required final Object? defaultValue,
 
   /// Label shown in the properties panel; falls back to the id.
-  final String? label;
+  final String? label,
 
   /// Display suffix — `Ω`, `V`, `mm`.
-  final String? unit;
+  final String? unit,
 
   /// Allowed values, for [PdlPropertyType.enumeration].
-  final List<String> options;
-
-  const PropertyDef({
-    required this.type,
-    required this.defaultValue,
-    this.label,
-    this.unit,
-    this.options = const [],
-  });
-}
+  final List<String> options = const [],
+});
 
 /// The type of a runtime state variable.
-enum PdlStateType { boolean, integer, decimal, string }
+enum PdlStateType() {
+  boolean,
+  integer,
+  decimal,
+  string,
+}
 
 /// A value the simulation owns, reset to [initialValue] at the start of every
 /// run.
 @immutable
-class StateDef {
-  final PdlStateType type;
-  final Object? initialValue;
+class const StateDef({
+  required final PdlStateType type,
+  required final Object? initialValue,
 
   /// Whether the properties panel shows this while a simulation runs. Off by
   /// default: most state is internal.
-  final bool visible;
-
-  const StateDef({required this.type, required this.initialValue, this.visible = false});
-}
+  final bool visible = false,
+});
 
 /// The SPICE primitive a part maps to in the analog solver.
-enum SpiceComponentType {
+enum SpiceComponentType() {
   resistor,
   diode,
   voltageSource,
@@ -309,10 +246,10 @@ enum SpiceComponentType {
 /// from `physics.*` [BehaviorRule]s, which is what lets an LDR's resistance
 /// track a light level.
 @immutable
-class SpiceModelDef {
-  final SpiceComponentType type;
-  final Map<String, String> pinMapping;
-  final Map<String, double> parameters;
+class const SpiceModelDef({
+  required final SpiceComponentType type,
+  final Map<String, String> pinMapping = const {},
+  final Map<String, double> parameters = const {},
 
   /// The component property holding this element's value, if the user can edit
   /// it — `Resistance` on a resistor, the wiper position on a pot.
@@ -320,19 +257,11 @@ class SpiceModelDef {
   /// Read per placed instance at netlist time. Without it a resistor was built
   /// at a hardcoded 220 Ω whatever the properties panel said, so changing one
   /// repainted its colour bands and changed nothing electrical.
-  final String? valueProperty;
+  final String? valueProperty,
 
   /// Used when [valueProperty] is absent or unparseable.
-  final double? defaultValue;
-
-  const SpiceModelDef({
-    required this.type,
-    this.pinMapping = const {},
-    this.parameters = const {},
-    this.valueProperty,
-    this.defaultValue,
-  });
-
+  final double? defaultValue,
+}) {
   /// This element's value for [properties] — the instance's own setting, then
   /// the static parameter, then [defaultValue].
   ///

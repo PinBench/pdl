@@ -7,7 +7,7 @@ import 'geometry.dart';
 /// Informational for the netlist — which treats every pin as a connection
 /// point — but it drives what a `.pdl` part's pins mean to an author, and it
 /// is what a future DRC ("you shorted power to ground") would read.
-enum PortType {
+enum PortType() {
   input,
   output,
   biDirectional,
@@ -37,25 +37,17 @@ enum PortType {
 /// One line of a `.pdl` `PINS` section: a connection point on the part,
 /// in the part's own coordinate space.
 @immutable
-class PinDef {
-  final String id;
+class const PinDef({
+  required final String id,
 
   /// The label shown for the pin — the id unless the file gives one.
-  final String name;
+  required final String name,
 
   /// Position relative to the part's origin (top-left), before any rotation
   /// or flip of a placed instance.
-  final PdlPoint position;
-
-  final PortType type;
-
-  const PinDef({
-    required this.id,
-    required this.name,
-    required this.position,
-    this.type = PortType.biDirectional,
-  });
-
+  required final PdlPoint position,
+  final PortType type = PortType.biDirectional,
+}) {
   @override
   String toString() => 'PinDef($id at ${position.x}, ${position.y})';
 }

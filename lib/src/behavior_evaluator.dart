@@ -120,15 +120,13 @@ abstract final class PdlBehaviorEvaluator {
 }
 
 /// What one component's rules produced this frame.
-class PdlBehaviorResult {
+class const PdlBehaviorResult({
   /// Every declared state id and its value after all rules ran.
-  final Map<String, Object?> state;
+  required final Map<String, Object?> state,
 
   /// SPICE element parameters — `resistance`, `voltage`, `capacitance`.
-  final Map<String, double> physics;
+  required final Map<String, double> physics,
 
   /// Named visual bindings the painter reads.
-  final Map<String, Object?> visuals;
-
-  const PdlBehaviorResult({required this.state, required this.physics, required this.visuals});
-}
+  required final Map<String, Object?> visuals,
+});

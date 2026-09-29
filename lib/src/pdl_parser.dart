@@ -14,29 +14,25 @@ import 'units.dart';
 /// returned with the result instead, so a bundled part can be *tested* for
 /// having none.
 @immutable
-class PdlDiagnostic {
+class const PdlDiagnostic(
   /// 1-based line in the source, or 0 for file-level problems.
-  final int line;
-  final String message;
+  final int line,
+  final String message, {
 
   /// Errors mean the definition is unusable; warnings mean it loaded but
   /// something is probably not what the author intended.
-  final bool isError;
-
-  const PdlDiagnostic(this.line, this.message, {this.isError = true});
-
+  final bool isError = true,
+}) {
   @override
   String toString() => '${isError ? 'error' : 'warning'} (line $line): $message';
 }
 
 /// A parsed definition plus everything that went wrong reading it.
 @immutable
-class PdlParseResult {
-  final PartDefinition? definition;
-  final List<PdlDiagnostic> diagnostics;
-
-  const PdlParseResult(this.definition, this.diagnostics);
-
+class const PdlParseResult(
+  final PartDefinition? definition,
+  final List<PdlDiagnostic> diagnostics,
+) {
   bool get hasErrors => diagnostics.any((d) => d.isError);
   Iterable<PdlDiagnostic> get errors => diagnostics.where((d) => d.isError);
 }

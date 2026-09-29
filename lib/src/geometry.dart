@@ -7,12 +7,7 @@ import 'package:meta/meta.dart';
 /// read by anything that runs Dart — an editor extension, a linter, a
 /// command-line validator — without a renderer.
 @immutable
-class PdlPoint {
-  final double x;
-  final double y;
-
-  const PdlPoint(this.x, this.y);
-
+class const PdlPoint(final double x, final double y) {
   static const zero = PdlPoint(0, 0);
 
   @override
@@ -28,12 +23,10 @@ class PdlPoint {
 /// A colour as a 32-bit ARGB value (`0xAARRGGBB`), the way a `.pdl` file
 /// writes it (`#RRGGBB` or `#AARRGGBB`).
 @immutable
-class PdlColor {
+class const PdlColor(
   /// `0xAARRGGBB`.
-  final int value;
-
-  const PdlColor(this.value);
-
+  final int value,
+) {
   int get alpha => (value >> 24) & 0xFF;
   int get red => (value >> 16) & 0xFF;
   int get green => (value >> 8) & 0xFF;
@@ -46,7 +39,7 @@ class PdlColor {
   double get b => blue / 255;
 
   /// Linear interpolation per channel, [t] clamped to 0–1.
-  factory PdlColor.lerp(PdlColor from, PdlColor to, double t) {
+  factory lerp(PdlColor from, PdlColor to, double t) {
     final k = t.clamp(0.0, 1.0);
     int channel(int a, int b) => (a + (b - a) * k).round().clamp(0, 255);
     return PdlColor(
