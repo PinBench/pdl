@@ -33,6 +33,10 @@ jobs:
           sdk: ${{ matrix.sdk }}
 
       - run: dart pub get
-      - run: dart format --output=none --set-exit-if-changed .
+      # Formatting on the newest SDK only: the formatter's output changes
+      # between patch releases (3.13.0 and 3.13.4 lay out the same file
+      # differently), so the floor job would fail on style, not on code.
+      - if: matrix.sdk == 'stable'
+        run: dart format --output=none --set-exit-if-changed .
       - run: dart analyze --fatal-infos
       - run: dart test
