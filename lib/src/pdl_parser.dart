@@ -90,6 +90,8 @@ class PdlParser {
     double? height;
     PdlPoint? origin;
     String? svgPath;
+    String? painter;
+    final aliases = <String>[];
 
     final pins = <PinDef>[];
     final properties = <String, PropertyDef>{};
@@ -143,6 +145,21 @@ class PdlParser {
             continue;
           case 'LOGIC':
             logic = tokens.length > 1 ? _unquote(tokens[1]) : null;
+            continue;
+          case 'PAINTER':
+            if (tokens.length < 2) {
+              error(lineNumber, 'PAINTER needs a name');
+            } else {
+              painter = _unquote(tokens[1]);
+            }
+            continue;
+          case 'ALIAS':
+            final alias = _unquote(tokens.skip(1).join(' '));
+            if (alias.isEmpty) {
+              error(lineNumber, 'ALIAS needs a name');
+            } else {
+              aliases.add(alias);
+            }
             continue;
           case 'SIZE':
             if (tokens.length < 3) {
@@ -219,8 +236,11 @@ class PdlParser {
       error(0, 'missing ID — it is the stable key saved circuits refer to');
     }
     if (width == null || height == null) error(0, 'missing SIZE');
-    if (svgPath == null && shapes.isEmpty) {
-      error(0, 'a part needs either an SVG or a VISUALS section — nothing would be drawn');
+    if (svgPath == null && painter == null && shapes.isEmpty) {
+      error(0, 'a part needs an SVG, a PAINTER or a VISUALS section — nothing would be drawn');
+    }
+    if (svgPath != null && painter != null) {
+      error(0, 'SVG and PAINTER both draw the body — a part has one or the other');
     }
     if (pins.isEmpty) warn(0, 'no PINS — this part cannot be wired to anything');
 
@@ -243,9 +263,11 @@ class PdlParser {
         name: name!,
         description: description,
         category: category,
+        aliases: aliases,
         logic: logic,
         visual: VisualDef(
           svgPath: svgPath,
+          painter: painter,
           shapes: shapes,
           width: width!,
           height: height!,

@@ -143,6 +143,14 @@ PHYSICS resistor
       expect(result.errors.map((e) => e.message).join(), contains('nothing would be drawn'));
     });
 
+    test('both an SVG and a PAINTER, which would fight over the body', () {
+      final result = parse(
+        pdl(head: 'PART "Thing"\nID thing\nSIZE 32px 16px\nSVG "t.svg"\nPAINTER thing'),
+      );
+      expect(result.errors.map((e) => e.message).join(), contains('one or the other'));
+      expect(result.definition, isNull);
+    });
+
     test('a behaviour rule writing undeclared state', () {
       final result = parse(pdl(body: 'PINS\n  a 4px 4px\n\nBEHAVIOR\n  state.ghost = 1'));
       expect(result.errors.map((e) => e.message).join(), contains('no STATE section declares'));
@@ -229,6 +237,25 @@ PHYSICS resistor
       final context = PdlEvalContext.static(state: {'x': 7});
       expect(shapes[0].text.evaluate(context), 7, reason: 'unquoted should read state');
       expect(shapes[1].text.evaluate(context), 'state.x', reason: 'quoted stays literal');
+    });
+
+    test('a PAINTER draws the body in place of an SVG', () {
+      final result = parse(pdl(head: 'PART "Thing"\nID thing\nSIZE 32px 16px\nPAINTER thing'));
+      expect(result.diagnostics, isEmpty, reason: result.diagnostics.join('\n'));
+      expect(result.definition!.visual.painter, 'thing');
+      expect(result.definition!.visual.svgPath, isNull);
+    });
+
+    test('ALIAS may repeat, and keeps spaces inside quotes', () {
+      final result = parse(
+        pdl(
+          head:
+              'PART "LDR"\nID ldr\nSIZE 32px 16px\nSVG "t.svg"\n'
+              'ALIAS "Photoresistor"\nALIAS "Light sensor"',
+        ),
+      );
+      expect(result.diagnostics, isEmpty, reason: result.diagnostics.join('\n'));
+      expect(result.definition!.aliases, ['Photoresistor', 'Light sensor']);
     });
 
     test('a relative SVG path resolves next to the .pdl that named it', () {

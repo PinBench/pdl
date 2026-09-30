@@ -5,8 +5,8 @@ import 'geometry.dart';
 import 'pin.dart';
 import 'resistance.dart';
 
-/// A part described entirely by data — a `.pdl` file — rather than by a
-/// hand-written Dart painter.
+/// A part described by data — a `.pdl` file — rather than as a built-in part
+/// in Dart.
 ///
 /// This is how the catalog grows without code. A definition carries everything
 /// needed to place, draw, wire and simulate a component: its [visual] (an SVG
@@ -38,6 +38,12 @@ class const PartDefinition({
 
   /// Palette grouping, matching `PartCategory` names.
   final String? category,
+
+  /// Other names the part goes by — `Photoresistor` for an `LDR`. The palette
+  /// search matches them, and so does a `.cdl` type token, which is what keeps
+  /// a file written under a part's old name loading after a rename. The part
+  /// is always written under [name].
+  final List<String> aliases = const [],
   final Map<String, PropertyDef> properties = const {},
   final Map<String, StateDef> state = const {},
 
@@ -75,10 +81,11 @@ class const PartDefinition({
 
 /// How a [PartDefinition] is drawn.
 ///
-/// Either an [svgPath] — the common case for the static parts this format
-/// exists to make cheap — or a list of vector [shapes] for artwork that has to
-/// react to state. Both may be present: shapes draw over the SVG, which is how
-/// a static body gets a lit LED or a moving needle on top.
+/// The body comes from an [svgPath] — the common case for the static parts this
+/// format exists to make cheap — or from a [painter], a Dart painter the app
+/// registers under that name. Vector [shapes] draw over either, for artwork
+/// that has to react to state: that is how a static body gets a lit LED or a
+/// moving needle on top. A part may also be shapes alone.
 @immutable
 class const VisualDef({
   /// Footprint in canvas pixels. Authored in millimetres and converted at
@@ -89,6 +96,11 @@ class const VisualDef({
   /// Path of an SVG, resolved against the `assetDirectory` the file was
   /// parsed with — for the bundled parts, a Flutter asset key.
   final String? svgPath,
+
+  /// Names a painter registered in the app that draws the body instead of an
+  /// SVG — vector paths generated from a design tool, say. Only the drawing
+  /// is Dart; pins, properties and behaviour stay in the `.pdl`.
+  final String? painter,
   final List<ShapeDef> shapes = const [],
 
   /// Where the part's origin sits inside that footprint.

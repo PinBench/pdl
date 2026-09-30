@@ -4,6 +4,8 @@ A `.pdl` file describes a circuit part as data: its artwork, its pins, the
 properties a user can edit, and how it behaves in a simulation. Parts written
 this way need no Dart and no rebuild — drop the file and its SVG into
 `packages/pinbench_parts/assets/parts/<id>/` and it appears in the palette.
+A part can also take its drawing from a Dart painter instead of an SVG, and
+keep everything else as data — see [PAINTER](#painter).
 
 This exists because most parts do not need bespoke drawing code. A sensor, a
 module, a passive component: a photograph-accurate body from an SVG, a few
@@ -21,7 +23,7 @@ shipped parts and draws them.
 
 | Part | Exercises |
 | --- | --- |
-| `ldr` — photoresistor | `PHYSICS resistor` driven by a property |
+| `ldr` — photoresistor | `PHYSICS resistor` driven by a property; a `PAINTER` body and an `ALIAS` |
 | `thermistor` — 10k NTC | an exponential curve (`exp`) over two steps of state |
 | `slide_switch` — SPST | a boolean property, and `visual.*` driving a shape |
 | `cr2032` — coin cell | `PHYSICS voltageSource` |
@@ -29,7 +31,7 @@ shipped parts and draws them.
 | `pir_sensor` — PIR motion | `LOGIC` — a one-shot needing a clock |
 | `tmp36`, `lm35` — analog temperature | `PHYSICS voltageSource` driven by a property, read by `analogRead` |
 | `soil_moisture` — capacitive probe | an inverted, offset output range in two steps of state |
-| `battery_9v` | `PHYSICS voltageSource`, like the coin cell |
+| `battery_9v` | `PHYSICS voltageSource`, like the coin cell; a `PAINTER` body |
 | `bh1750` — light, I²C | `LOGIC` serving a pointer-less register bank; opcodes tracked in `STATE` |
 | `mpu6050` — accelerometer + gyro, I²C | `LOGIC` serving registers the sketch configures; an address set by wiring AD0 |
 | `ds1307` — real-time clock, I²C | `LOGIC` keeping time on the simulated clock; an `enum` property |
@@ -37,24 +39,26 @@ shipped parts and draws them.
 
 ## A complete example
 
-This is the part shipped at `assets/parts/ldr/ldr.pdl`. Nothing else is
-needed to make a working photoresistor.
+This is the part shipped at `assets/parts/ldr/ldr.pdl`. Everything about how
+it behaves is here; the only Dart it leans on is its drawing, the `ldr`
+painter.
 
 ```pdl
-# Photoresistor (LDR) — resistance falls as light rises.
+# LDR (photoresistor) — resistance falls as light rises.
 
-PART "Photoresistor"
+PART "LDR"
+ALIAS "Photoresistor"
 ID ldr
 CATEGORY sensors
 DESCRIPTION "Light-dependent resistor"
 
-SIZE 12.7mm 6.35mm
-SVG "ldr.svg"
+SIZE 56px 52px
+PAINTER ldr
 
 PINS
   # id  x      y      role     label
-  a     4px    20px   passive  "A"
-  b     68px   20px   passive  "B"
+  a     20px   52px   passive  "A"
+  b     36px   52px   passive  "B"
 
 PROPERTIES
   darkResistance  number  1000000  unit:"Ω"  label:"Dark resistance"
@@ -104,13 +108,20 @@ body sizes so the part is drawn the size the real thing is.
 | `ID <id>` | yes | Stable key. **Permanent** — see below. |
 | `SIZE <w> <h>` | yes | Footprint. |
 | `SVG "<path>"` | yes¹ | Artwork, relative to this file. |
+| `PAINTER <name>` | yes¹ | Draws the body with a registered Dart painter — see [PAINTER](#painter). |
+| `ALIAS "<name>"` | no | Another name the part answers to. Repeatable. |
 | `CATEGORY <name>` | no | Palette group (`sensors`, `basic`, `actuators`, …). |
 | `DESCRIPTION "<text>"` | no | Palette tooltip. |
 | `ORIGIN <x> <y>` | no | Part origin inside the footprint. Defaults to the centre. |
 | `LOGIC <name>` | no | Names a Dart behaviour — see [LOGIC](#logic). |
 
-¹ Either `SVG` or a `VISUALS` section. A part with neither draws nothing and
-is rejected.
+¹ One of `SVG`, `PAINTER` or a `VISUALS` section. A part with none draws
+nothing and is rejected; `SVG` and `PAINTER` together are rejected too, since
+both would draw the body.
+
+`ALIAS` is for renames. The palette search matches an alias, and so does a
+`.cdl` type token, so a file saved under the old name still loads — and is
+written back under the new one. The LDR shipped as `Photoresistor`.
 
 > **`ID` is permanent.** It is stored as `definitionId` on every placed
 > component in every saved `.cdl`. Changing it orphans them all. The name can
@@ -246,8 +257,9 @@ bad rule stops the part loading rather than surfacing as a wrong number later.
 
 ## VISUALS
 
-Vector shapes drawn **over** the SVG. Use these only for what changes; a
-static body belongs in the artwork.
+Vector shapes drawn **over** the body, whether that is an SVG or a
+`PAINTER`. Use these only for what changes; a static body belongs in the
+artwork.
 
 ```
 VISUALS
@@ -280,6 +292,35 @@ VISUALS
 An attribute value cannot contain spaces unless it is quoted, because
 attributes are single tokens — so a multi-term expression needs quoting:
 `color:"lerp(#000, #fff, state.x)"`.
+
+## PAINTER
+
+A body can be drawn by Dart instead of an SVG, while the part stays a `.pdl`:
+
+```
+PAINTER ldr
+```
+
+The name is looked up in `PartPainterRegistry` in `pinbench_parts`, which maps
+it to a painter. That painter draws only the body: it is scaled onto `SIZE`,
+`VISUALS` still draw over it, and its pins, properties, behaviour and physics
+are all this file's. Only the drawing is code.
+
+This is the shape to reach for when the artwork comes from a design tool as
+vector paths rather than as an SVG file. `battery_9v` and `ldr` were drawn in
+Figma, one layer per colour, and converted to Flutter paths with the Flutter
+Da Vinci plugin; their painters (`battery_9v_painter.dart`, `ldr_painter.dart`)
+are those paths and nothing else, drawn through the `PathArtPainter` mixin.
+The part itself is still the `.pdl` beside them.
+
+A painter whose body is smaller than `SIZE` reports it through `bodyRect`, so
+the part is hit on the body and not across its whole bounds. An unregistered
+name is not fatal — the part loads and draws its `VISUALS` — and the
+bundled-parts test fails on it.
+
+Use `PAINTER` for a static body. A part whose look is the simulation — a
+servo horn, a display's pixels — is still better as a built-in part with a
+hand-written painter.
 
 ## PHYSICS
 
@@ -504,7 +545,8 @@ mechanism replaced a per-part frame updater in the engine with.
 
 ## Assets
 
-A part is a directory: `assets/parts/<id>/<id>.pdl` plus its SVG. Add the
+A part is a directory: `assets/parts/<id>/<id>.pdl` plus its SVG, if it draws
+with one. Add the
 directory to `packages/pinbench_parts/pubspec.yaml` under `flutter: assets:`.
 
 A relative `SVG "foo.svg"` resolves next to the `.pdl` that named it, so a part
@@ -554,7 +596,8 @@ Honest about what is not there yet:
 
 1. `mkdir packages/pinbench_parts/assets/parts/<id>/`
 2. Draw the body as an SVG. Its viewBox is scaled onto `SIZE`, so the units
-   inside it do not matter — only the aspect.
+   inside it do not matter — only the aspect. Or, for vector art exported as
+   paths, register a painter and name it with [`PAINTER`](#painter).
 3. Write `<id>.pdl`. Put pins on the lattice (`4, 20, 36, …`).
 4. Declare the directory in `packages/pinbench_parts/pubspec.yaml`.
 5. `cd packages/pinbench_parts && flutter test` — the bundled-parts test will tell
