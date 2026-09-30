@@ -27,6 +27,7 @@ shipped parts and draws them.
 | `thermistor` — 10k NTC | an exponential curve (`exp`) over two steps of state |
 | `slide_switch` — SPST | a boolean property, and `visual.*` driving a shape |
 | `cr2032` — coin cell | `PHYSICS voltageSource`; a `PAINTER` body |
+| `capacitor_electrolytic` — polarized | `PHYSICS capacitor` driven by a µF property; a `PAINTER` body |
 | `diode_1n4148` | `PHYSICS` only — no rules at all; a `PAINTER` body |
 | `pir_sensor` — PIR motion | `LOGIC` — a one-shot needing a clock |
 | `tmp36`, `lm35` — analog temperature | `PHYSICS voltageSource` driven by a property, read by `analogRead` |
@@ -36,6 +37,7 @@ shipped parts and draws them.
 | `transistor_nmos`, `transistor_pmos` | `PHYSICS nmos`/`pmos` |
 | `power_nmos`, `power_pmos` — TO-220 | `PHYSICS nmos`/`pmos` with their own `vto` and `kp` |
 | `tip120` — Darlington, TO-220 | `PHYSICS npnDarlington` |
+| `rgb_led` — common cathode | `PHYSICS rgbLed`, `LOGIC` reading a current per pin into `STATE`, and a `PAINTER` that lights up from that state |
 | `bh1750` — light, I²C | `LOGIC` serving a pointer-less register bank; opcodes tracked in `STATE` |
 | `mpu6050` — accelerometer + gyro, I²C | `LOGIC` serving registers the sketch configures; an address set by wiring AD0 |
 | `ds1307` — real-time clock, I²C | `LOGIC` keeping time on the simulated clock; an `enum` property |
@@ -312,12 +314,15 @@ are all this file's. Only the drawing is code.
 
 This is the shape to reach for when the artwork comes from a design tool as
 vector paths rather than as an SVG file. `battery_9v`, `cr2032`,
-`diode_1n4148`, `ldr` and the transistors were drawn in Figma, one layer per
-colour, and converted to Flutter paths with the Flutter Da Vinci plugin; their
-painters (`battery_9v_painter.dart`, `cr2032_painter.dart`,
-`diode_1n4148_painter.dart`, `ldr_painter.dart`, `transistor_painter.dart`,
-`to220_painter.dart`) are those paths and nothing else, drawn through the
-`PathArtPainter` mixin. One painter can serve several parts: the TO-92
+`capacitor_electrolytic`, `diode_1n4148`, `ldr`, `rgb_led` and the transistors were drawn
+in Figma, one layer per colour, and converted to Flutter paths with the
+Flutter Da Vinci plugin; their painters (`battery_9v_painter.dart`,
+`cr2032_painter.dart`, `electrolytic_capacitor_painter.dart`,
+`diode_1n4148_painter.dart`, `ldr_painter.dart`, `rgb_led_painter.dart`,
+`transistor_painter.dart`, `to220_painter.dart`) are those paths, drawn through
+the `PathArtPainter` mixin. A painter also receives the placed part's
+properties and state, so it can draw what changes too: `rgb_led` mixes its
+glow from the `red`, `green` and `blue` state its logic writes. One painter can serve several parts: the TO-92
 transistors share a body and register a `transistor_<kind>` name each, and the
 TO-220 parts a `to220_<kind>`.
 The part itself is still the `.pdl` beside them.
@@ -355,6 +360,7 @@ SPICE node name to a pin id. Mapping to an undeclared pin is a parse error.
 | `npn`, `pnp` | `Q_…` | model parameters | no |
 | `nmos`, `pmos` | `M_…` | model parameters | no |
 | `npnDarlington`, `pnpDarlington` | two `Q_…` | model parameters, `r1`, `r2` | no |
+| `rgbLed` | three `D_…` | — | no |
 
 A matching `physics.<param>` rule overrides the static parameter and is pushed
 into ngspice each frame via `alter`, the same mechanism the Arduino's pin
@@ -381,6 +387,13 @@ A Darlington pair maps the same three nodes as one bipolar transistor and is
 built as two, the first driving the second's base, with a resistor across each
 base-emitter junction as in a TIP120: `r1` (8 kΩ) across the driver, `r2`
 (120 Ω) across the output. Its other parameters apply to both transistors.
+
+An `rgbLed` maps each colour's anode — `r`, `g`, `b` — and the shared cathode
+`k`. The red die drops about 2 V at 20 mA, green and blue about 3 V, and each
+is measured like a single LED, so a `LOGIC` reads a colour's current with
+`context.spice.pinCurrent('<its anode pin>')`. The bundled part's `rgb_led`
+logic turns those into `state.red`, `state.green` and `state.blue`, which its
+painter reads to light the lens.
 
 A power MOSFET is the same `nmos`/`pmos` element with bigger numbers: the
 `power_nmos` and `power_pmos` parts declare `vto` and `kp` near an IRLZ44N and

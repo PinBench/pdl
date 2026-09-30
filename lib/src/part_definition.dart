@@ -259,6 +259,11 @@ enum SpiceComponentType() {
   npnDarlington,
   pnpDarlington,
 
+  /// A common-cathode RGB LED: three diodes, anodes mapped `r`, `g`, `b` and
+  /// their shared cathode `k`, each measured like a single LED so a logic can
+  /// read the current through every colour at its pin.
+  rgbLed,
+
   /// Enhancement MOSFETs, mapped `d`, `g`, `s`, the body tied to the source.
   /// Numeric parameters are level-1 SPICE model parameters (`vto`, `kp`).
   nmos,
@@ -322,6 +327,7 @@ class const SpiceModelDef({
     'pnp' => SpiceComponentType.pnp,
     'npnDarlington' => SpiceComponentType.npnDarlington,
     'pnpDarlington' => SpiceComponentType.pnpDarlington,
+    'rgbLed' => SpiceComponentType.rgbLed,
     'nmos' => SpiceComponentType.nmos,
     'pmos' => SpiceComponentType.pmos,
     _ => SpiceComponentType.none,
