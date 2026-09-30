@@ -28,7 +28,8 @@ shipped parts and draws them.
 | `slide_switch` — SPST | a boolean property, and `visual.*` driving a shape |
 | `cr2032` — coin cell | `PHYSICS voltageSource`; a `PAINTER` body |
 | `capacitor_electrolytic` — polarized | `PHYSICS capacitor` driven by a µF property; a `PAINTER` body |
-| `diode_1n4148` | `PHYSICS` only — no rules at all; a `PAINTER` body |
+| `diode_1n4148` — switching | `PHYSICS` only — no rules at all; a `PAINTER` body |
+| `diode_1n4007` — rectifier, `diode_1n5819` — Schottky | `PHYSICS diode` with each part's own model numbers; one `PAINTER` shared by three parts |
 | `pir_sensor` — PIR motion | `LOGIC` — a one-shot needing a clock |
 | `tmp36`, `lm35` — analog temperature | `PHYSICS voltageSource` driven by a property, read by `analogRead` |
 | `soil_moisture` — capacitive probe | an inverted, offset output range in two steps of state |
@@ -314,11 +315,11 @@ are all this file's. Only the drawing is code.
 
 This is the shape to reach for when the artwork comes from a design tool as
 vector paths rather than as an SVG file. `battery_9v`, `cr2032`,
-`capacitor_electrolytic`, `diode_1n4148`, `ldr`, `rgb_led` and the transistors were drawn
+`capacitor_electrolytic`, the diodes, `ldr`, `rgb_led` and the transistors were drawn
 in Figma, one layer per colour, and converted to Flutter paths with the
 Flutter Da Vinci plugin; their painters (`battery_9v_painter.dart`,
 `cr2032_painter.dart`, `electrolytic_capacitor_painter.dart`,
-`diode_1n4148_painter.dart`, `ldr_painter.dart`, `rgb_led_painter.dart`,
+`axial_diode_painter.dart`, `ldr_painter.dart`, `rgb_led_painter.dart`,
 `transistor_painter.dart`, `to220_painter.dart`) are those paths, drawn through
 the `PathArtPainter` mixin. A painter also receives the placed part's
 properties and state, so it can draw what changes too: `rgb_led` mixes its
@@ -355,7 +356,7 @@ SPICE node name to a pin id. Mapping to an undeclared pin is a parse error.
 | `resistor` | `R_…` | `resistance` | yes |
 | `voltageSource` (`vsource`) | `V_…` | `voltage` | yes |
 | `capacitor` | `C_…` | `capacitance` | yes |
-| `diode` | `D_…` | — | no |
+| `diode` | `D_…` | model parameters (`is`, `n`) | no |
 | `currentSource` (`isource`) | — | — | not yet built |
 | `npn`, `pnp` | `Q_…` | model parameters | no |
 | `nmos`, `pmos` | `M_…` | model parameters | no |
