@@ -26,7 +26,7 @@ shipped parts and draws them.
 | `ldr` — photoresistor | `PHYSICS resistor` driven by a property; a `PAINTER` body and an `ALIAS` |
 | `thermistor` — 10k NTC | an exponential curve (`exp`) over two steps of state |
 | `slide_switch` — SPST | a boolean property, and `visual.*` driving a shape |
-| `cr2032` — coin cell | `PHYSICS voltageSource` |
+| `cr2032` — coin cell | `PHYSICS voltageSource`; a `PAINTER` body |
 | `diode_1n4148` | `PHYSICS` only — no rules at all |
 | `pir_sensor` — PIR motion | `LOGIC` — a one-shot needing a clock |
 | `tmp36`, `lm35` — analog temperature | `PHYSICS voltageSource` driven by a property, read by `analogRead` |
@@ -307,10 +307,11 @@ it to a painter. That painter draws only the body: it is scaled onto `SIZE`,
 are all this file's. Only the drawing is code.
 
 This is the shape to reach for when the artwork comes from a design tool as
-vector paths rather than as an SVG file. `battery_9v` and `ldr` were drawn in
-Figma, one layer per colour, and converted to Flutter paths with the Flutter
-Da Vinci plugin; their painters (`battery_9v_painter.dart`, `ldr_painter.dart`)
-are those paths and nothing else, drawn through the `PathArtPainter` mixin.
+vector paths rather than as an SVG file. `battery_9v`, `cr2032` and `ldr` were
+drawn in Figma, one layer per colour, and converted to Flutter paths with the
+Flutter Da Vinci plugin; their painters (`battery_9v_painter.dart`,
+`cr2032_painter.dart`, `ldr_painter.dart`) are those paths and nothing else,
+drawn through the `PathArtPainter` mixin.
 The part itself is still the `.pdl` beside them.
 
 A painter whose body is smaller than `SIZE` reports it through `bodyRect`, so
