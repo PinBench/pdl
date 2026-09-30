@@ -27,6 +27,13 @@ shipped parts and draws them.
 | `cr2032` — coin cell | `PHYSICS voltageSource` |
 | `diode_1n4148` | `PHYSICS` only — no rules at all |
 | `pir_sensor` — PIR motion | `LOGIC` — a one-shot needing a clock |
+| `tmp36`, `lm35` — analog temperature | `PHYSICS voltageSource` driven by a property, read by `analogRead` |
+| `soil_moisture` — capacitive probe | an inverted, offset output range in two steps of state |
+| `battery_9v` | `PHYSICS voltageSource`, like the coin cell |
+| `bh1750` — light, I²C | `LOGIC` serving a pointer-less register bank; opcodes tracked in `STATE` |
+| `mpu6050` — accelerometer + gyro, I²C | `LOGIC` serving registers the sketch configures; an address set by wiring AD0 |
+| `ds1307` — real-time clock, I²C | `LOGIC` keeping time on the simulated clock; an `enum` property |
+| `aht20` — temperature + humidity, I²C | `LOGIC` with no `STATE` at all: a reading republished every frame |
 
 ## A complete example
 
@@ -489,8 +496,9 @@ emulator is.
 | `led` | lit from element current, brightness from the driving pin's duty |
 | `buzzer` | sounding and pitch from the frequency detected on its `plus` port |
 | `ssd1306` | an OLED display's registers and 1 KB of graphics RAM, decoded from the I²C traffic sent to its `I2C Address` |
+| `bh1750`, `mpu6050`, `ds1307`, `aht20` | I²C sensors, in `i2c_sensors.dart`. Each answers only when its `vcc`/`gnd` reach the board's supply and ground and its `sda`/`scl` reach `A4`/`A5`; see `assets/parts/<id>/` |
 
-The last four have no `.pdl` file — they are built-in parts with hand-written
+`led`, `servo`, `buzzer` and `ssd1306` have no `.pdl` file — they are built-in parts with hand-written
 painters that declare `logic:` on their `PartModel`. They are what this
 mechanism replaced a per-part frame updater in the engine with.
 
