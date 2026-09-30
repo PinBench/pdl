@@ -32,6 +32,8 @@ shipped parts and draws them.
 | `tmp36`, `lm35` — analog temperature | `PHYSICS voltageSource` driven by a property, read by `analogRead` |
 | `soil_moisture` — capacitive probe | an inverted, offset output range in two steps of state |
 | `battery_9v` | `PHYSICS voltageSource`, like the coin cell; a `PAINTER` body |
+| `transistor_npn`, `transistor_pnp` | `PHYSICS npn`/`pnp` — three pins; one `PAINTER` shared by four parts |
+| `transistor_nmos`, `transistor_pmos` | `PHYSICS nmos`/`pmos` |
 | `bh1750` — light, I²C | `LOGIC` serving a pointer-less register bank; opcodes tracked in `STATE` |
 | `mpu6050` — accelerometer + gyro, I²C | `LOGIC` serving registers the sketch configures; an address set by wiring AD0 |
 | `ds1307` — real-time clock, I²C | `LOGIC` keeping time on the simulated clock; an `enum` property |
@@ -308,11 +310,13 @@ are all this file's. Only the drawing is code.
 
 This is the shape to reach for when the artwork comes from a design tool as
 vector paths rather than as an SVG file. `battery_9v`, `cr2032`,
-`diode_1n4148` and `ldr` were drawn in Figma, one layer per colour, and
-converted to Flutter paths with the Flutter Da Vinci plugin; their painters
-(`battery_9v_painter.dart`, `cr2032_painter.dart`, `diode_1n4148_painter.dart`,
-`ldr_painter.dart`) are those paths and nothing else, drawn through the
-`PathArtPainter` mixin.
+`diode_1n4148`, `ldr` and the four transistors were drawn in Figma, one layer
+per colour, and converted to Flutter paths with the Flutter Da Vinci plugin;
+their painters (`battery_9v_painter.dart`, `cr2032_painter.dart`,
+`diode_1n4148_painter.dart`, `ldr_painter.dart`, `transistor_painter.dart`)
+are those paths and nothing else, drawn through the `PathArtPainter` mixin.
+One painter can serve several parts: the transistors share a body and register
+a `transistor_<kind>` name each.
 The part itself is still the `.pdl` beside them.
 
 A painter whose body is smaller than `SIZE` reports it through `bodyRect`, so
@@ -345,11 +349,34 @@ SPICE node name to a pin id. Mapping to an undeclared pin is a parse error.
 | `capacitor` | `C_…` | `capacitance` | yes |
 | `diode` | `D_…` | — | no |
 | `currentSource` (`isource`) | — | — | not yet built |
+| `npn`, `pnp` | `Q_…` | model parameters | no |
+| `nmos`, `pmos` | `M_…` | model parameters | no |
 
 A matching `physics.<param>` rule overrides the static parameter and is pushed
 into ngspice each frame via `alter`, the same mechanism the Arduino's pin
 sources use. That avoids rebuilding the circuit, which would reset every node
 voltage mid-run.
+
+### Transistors
+
+A transistor maps three nodes: `c`, `b`, `e` for a bipolar one, `d`, `g`, `s`
+for a MOSFET, whose body is tied to its source. Its numeric parameters are the
+SPICE `.model` parameters, applied over the engine's defaults — a 2N3904 for
+`npn`, a 2N3906 for `pnp`, and level-1 MOSFETs near a 2N7000 and its
+P-channel counterpart:
+
+```
+PHYSICS npn
+  c = collector
+  b = base
+  e = emitter
+  bf = 300      # a higher-gain part than the default
+```
+
+The solve is an operating point, so only DC parameters matter (`is`, `bf`,
+`br`, `vaf`, … and `vto`, `kp`, `lambda`). A MOSFET's gate is tied to its
+source through 1 GΩ so that a gate left unwired is off rather than an
+unsolvable floating node.
 
 ## LOGIC
 

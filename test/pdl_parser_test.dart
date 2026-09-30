@@ -239,6 +239,24 @@ PHYSICS resistor
       expect(shapes[1].text.evaluate(context), 'state.x', reason: 'quoted stays literal');
     });
 
+    test('a transistor maps three pins and keeps its model parameters', () {
+      final result = parse(
+        pdl(
+          body:
+              'PINS\n  c 4px 4px\n  b 20px 4px\n  e 36px 4px\n\n'
+              'PHYSICS npn\n  c = c\n  b = b\n  e = e\n  bf = 300',
+        ),
+      );
+      expect(result.diagnostics, isEmpty, reason: result.diagnostics.join('\n'));
+      final model = result.definition!.spiceModel!;
+      expect(model.type, SpiceComponentType.npn);
+      expect(model.pinMapping, {'c': 'c', 'b': 'b', 'e': 'e'});
+      expect(model.parameters, {'bf': 300});
+      for (final name in ['pnp', 'nmos', 'pmos']) {
+        expect(SpiceModelDef.typeFromName(name).name, name);
+      }
+    });
+
     test('a PAINTER draws the body in place of an SVG', () {
       final result = parse(pdl(head: 'PART "Thing"\nID thing\nSIZE 32px 16px\nPAINTER thing'));
       expect(result.diagnostics, isEmpty, reason: result.diagnostics.join('\n'));

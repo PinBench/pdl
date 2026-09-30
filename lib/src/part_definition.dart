@@ -248,6 +248,16 @@ enum SpiceComponentType() {
   /// something a part could assemble.
   potentiometer,
 
+  /// Bipolar transistors, mapped `c`, `b`, `e`. Numeric `PHYSICS` parameters
+  /// are SPICE model parameters (`bf = 300`) over the engine's defaults.
+  npn,
+  pnp,
+
+  /// Enhancement MOSFETs, mapped `d`, `g`, `s`, the body tied to the source.
+  /// Numeric parameters are level-1 SPICE model parameters (`vto`, `kp`).
+  nmos,
+  pmos,
+
   none,
 }
 
@@ -302,6 +312,10 @@ class const SpiceModelDef({
     'voltageSource' || 'vsource' => SpiceComponentType.voltageSource,
     'capacitor' => SpiceComponentType.capacitor,
     'currentSource' || 'isource' => SpiceComponentType.currentSource,
+    'npn' => SpiceComponentType.npn,
+    'pnp' => SpiceComponentType.pnp,
+    'nmos' => SpiceComponentType.nmos,
+    'pmos' => SpiceComponentType.pmos,
     _ => SpiceComponentType.none,
   };
 }
