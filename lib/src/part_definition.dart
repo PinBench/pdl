@@ -253,6 +253,12 @@ enum SpiceComponentType() {
   npn,
   pnp,
 
+  /// Darlington pairs — two bipolar transistors, the first driving the
+  /// second's base, with the TIP120's internal base-emitter resistors (`r1`
+  /// across the driver, `r2` across the output). Mapped `c`, `b`, `e`.
+  npnDarlington,
+  pnpDarlington,
+
   /// Enhancement MOSFETs, mapped `d`, `g`, `s`, the body tied to the source.
   /// Numeric parameters are level-1 SPICE model parameters (`vto`, `kp`).
   nmos,
@@ -314,6 +320,8 @@ class const SpiceModelDef({
     'currentSource' || 'isource' => SpiceComponentType.currentSource,
     'npn' => SpiceComponentType.npn,
     'pnp' => SpiceComponentType.pnp,
+    'npnDarlington' => SpiceComponentType.npnDarlington,
+    'pnpDarlington' => SpiceComponentType.pnpDarlington,
     'nmos' => SpiceComponentType.nmos,
     'pmos' => SpiceComponentType.pmos,
     _ => SpiceComponentType.none,
