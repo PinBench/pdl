@@ -252,7 +252,15 @@ PHYSICS resistor
       expect(model.type, SpiceComponentType.npn);
       expect(model.pinMapping, {'c': 'c', 'b': 'b', 'e': 'e'});
       expect(model.parameters, {'bf': 300});
-      for (final name in ['pnp', 'nmos', 'pmos', 'npnDarlington', 'pnpDarlington', 'rgbLed']) {
+      for (final name in [
+        'pnp',
+        'nmos',
+        'pmos',
+        'npnDarlington',
+        'pnpDarlington',
+        'rgbLed',
+        'spdt',
+      ]) {
         expect(SpiceModelDef.typeFromName(name).name, name);
       }
     });

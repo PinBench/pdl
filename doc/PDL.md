@@ -38,6 +38,7 @@ shipped parts and draws them.
 | `transistor_nmos`, `transistor_pmos` | `PHYSICS nmos`/`pmos` |
 | `power_nmos`, `power_pmos` — TO-220 | `PHYSICS nmos`/`pmos` with their own `vto` and `kp` |
 | `tip120` — Darlington, TO-220 | `PHYSICS npnDarlington` |
+| `slide_switch_spdt` — SPDT | `PHYSICS spdt` thrown by an `enum` property; a `PAINTER` that slides its lever to match |
 | `rgb_led` — common cathode | `PHYSICS rgbLed`, `LOGIC` reading a current per pin into `STATE`, and a `PAINTER` that lights up from that state |
 | `bh1750` — light, I²C | `LOGIC` serving a pointer-less register bank; opcodes tracked in `STATE` |
 | `mpu6050` — accelerometer + gyro, I²C | `LOGIC` serving registers the sketch configures; an address set by wiring AD0 |
@@ -362,6 +363,7 @@ SPICE node name to a pin id. Mapping to an undeclared pin is a parse error.
 | `nmos`, `pmos` | `M_…` | model parameters | no |
 | `npnDarlington`, `pnpDarlington` | two `Q_…` | model parameters, `r1`, `r2` | no |
 | `rgbLed` | three `D_…` | — | no |
+| `spdt` | two `R_…` | `position` (0 = `a`, 1 = `b`) | yes |
 
 A matching `physics.<param>` rule overrides the static parameter and is pushed
 into ngspice each frame via `alter`, the same mechanism the Arduino's pin

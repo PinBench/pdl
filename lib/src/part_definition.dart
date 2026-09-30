@@ -264,6 +264,12 @@ enum SpiceComponentType() {
   /// read the current through every colour at its pin.
   rgbLed,
 
+  /// A single-pole double-throw switch: the common `c` connected to `a` or to
+  /// `b`. Two resistors, closed and open, swapped by one alterable value,
+  /// `position` — 0 for `a`, 1 for `b` — so a `physics.position` rule throws
+  /// it mid-run.
+  spdt,
+
   /// Enhancement MOSFETs, mapped `d`, `g`, `s`, the body tied to the source.
   /// Numeric parameters are level-1 SPICE model parameters (`vto`, `kp`).
   nmos,
@@ -328,6 +334,7 @@ class const SpiceModelDef({
     'npnDarlington' => SpiceComponentType.npnDarlington,
     'pnpDarlington' => SpiceComponentType.pnpDarlington,
     'rgbLed' => SpiceComponentType.rgbLed,
+    'spdt' => SpiceComponentType.spdt,
     'nmos' => SpiceComponentType.nmos,
     'pmos' => SpiceComponentType.pmos,
     _ => SpiceComponentType.none,
