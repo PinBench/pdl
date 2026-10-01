@@ -260,6 +260,7 @@ PHYSICS resistor
         'pnpDarlington',
         'rgbLed',
         'spdt',
+        'ledArray',
       ]) {
         expect(SpiceModelDef.typeFromName(name).name, name);
       }

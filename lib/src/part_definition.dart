@@ -270,6 +270,13 @@ enum SpiceComponentType() {
   /// it mid-run.
   spdt,
 
+  /// Any number of LEDs sharing a cathode — a 7-segment display, a bar graph.
+  /// Every mapped role but `k` is a die from that pin to the cathode `k`,
+  /// measured like a single LED; any other role starting `k` (`k2`) is a
+  /// second cathode pin, tied to the first. Numeric `is` and `n` set the
+  /// dies' model; without them they drop about 2 V, as red ones do.
+  ledArray,
+
   /// Enhancement MOSFETs, mapped `d`, `g`, `s`, the body tied to the source.
   /// Numeric parameters are level-1 SPICE model parameters (`vto`, `kp`).
   nmos,
@@ -335,6 +342,7 @@ class const SpiceModelDef({
     'pnpDarlington' => SpiceComponentType.pnpDarlington,
     'rgbLed' => SpiceComponentType.rgbLed,
     'spdt' => SpiceComponentType.spdt,
+    'ledArray' => SpiceComponentType.ledArray,
     'nmos' => SpiceComponentType.nmos,
     'pmos' => SpiceComponentType.pmos,
     _ => SpiceComponentType.none,

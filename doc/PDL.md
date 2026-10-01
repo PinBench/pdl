@@ -39,6 +39,7 @@ shipped parts and draws them.
 | `power_nmos`, `power_pmos` — TO-220 | `PHYSICS nmos`/`pmos` with their own `vto` and `kp` |
 | `tip120` — Darlington, TO-220 | `PHYSICS npnDarlington` |
 | `slide_switch_spdt` — SPDT | `PHYSICS spdt` thrown by an `enum` property; a `PAINTER` that slides its lever to match |
+| `seven_segment` — common cathode | `PHYSICS ledArray` of eight dies and two tied cathode pins; `LOGIC` into `STATE` per segment; a `PAINTER` that lights each |
 | `rgb_led` — common cathode | `PHYSICS rgbLed`, `LOGIC` reading a current per pin into `STATE`, and a `PAINTER` that lights up from that state |
 | `bh1750` — light, I²C | `LOGIC` serving a pointer-less register bank; opcodes tracked in `STATE` |
 | `mpu6050` — accelerometer + gyro, I²C | `LOGIC` serving registers the sketch configures; an address set by wiring AD0 |
@@ -364,6 +365,7 @@ SPICE node name to a pin id. Mapping to an undeclared pin is a parse error.
 | `npnDarlington`, `pnpDarlington` | two `Q_…` | model parameters, `r1`, `r2` | no |
 | `rgbLed` | three `D_…` | — | no |
 | `spdt` | two `R_…` | `position` (0 = `a`, 1 = `b`) | yes |
+| `ledArray` | one `D_…` per mapped die | model parameters (`is`, `n`) | no |
 
 A matching `physics.<param>` rule overrides the static parameter and is pushed
 into ngspice each frame via `alter`, the same mechanism the Arduino's pin
@@ -397,6 +399,12 @@ is measured like a single LED, so a `LOGIC` reads a colour's current with
 `context.spice.pinCurrent('<its anode pin>')`. The bundled part's `rgb_led`
 logic turns those into `state.red`, `state.green` and `state.blue`, which its
 painter reads to light the lens.
+
+An `ledArray` generalises that to any number of dies on one cathode: each
+role but `k` maps a die's anode — a 7-segment display maps `a` to `g` and
+`dp` — and a second cathode pin maps `k2`, tied to `k` inside the part as it
+is in the real one. The `led_array` logic writes each die's brightness into
+`STATE` under its pin's id.
 
 A power MOSFET is the same `nmos`/`pmos` element with bigger numbers: the
 `power_nmos` and `power_pmos` parts declare `vto` and `kp` near an IRLZ44N and
