@@ -28,11 +28,18 @@ class const PdlDiagnostic(
 }
 
 /// A parsed definition plus everything that went wrong reading it.
+///
+/// A file with `CONFIGURATION` blocks parses to one definition per
+/// configuration, all in [definitions]; [definition] is then the default one.
 @immutable
 class const PdlParseResult(
   final PartDefinition? definition,
-  final List<PdlDiagnostic> diagnostics,
-) {
+  final List<PdlDiagnostic> diagnostics, {
+  final List<PartDefinition>? configurations,
+}) {
+  /// Every definition the file produced: its configurations, or the one part.
+  List<PartDefinition> get definitions => configurations ?? [?definition];
+
   bool get hasErrors => diagnostics.any((d) => d.isError);
   Iterable<PdlDiagnostic> get errors => diagnostics.where((d) => d.isError);
 }
@@ -76,6 +83,201 @@ class PdlParser {
   /// resolved against — the directory the `.pdl` itself came from — so a part
   /// can be moved without editing it.
   static PdlParseResult parse(String source, {String assetDirectory = ''}) {
+    final lines = source.split('\n');
+    final starts = [
+      for (var i = 0; i < lines.length; i++)
+        if (_configurationHeader.hasMatch(_stripComment(lines[i]))) i,
+    ];
+    return starts.isEmpty
+        ? _parseOne(source, assetDirectory)
+        : _parseConfigured(lines, starts, assetDirectory);
+  }
+
+  static final _configurationHeader = RegExp(r'^CONFIGURATION(\s|$)');
+
+  /// A part described in several configurations, each one `CONFIGURATION`
+  /// block after what they all share:
+  ///
+  ///     PART "Transistor"
+  ///     ID transistor
+  ///     PROPERTIES
+  ///       type  enum  NPN  options:"NPN,PNP"  label:"Type"
+  ///
+  ///     CONFIGURATION type "NPN"
+  ///     ID transistor_npn
+  ///     PINS
+  ///       …
+  ///
+  ///     CONFIGURATION type "PNP"
+  ///     ID transistor_pnp
+  ///     …
+  ///
+  /// Each block is read as the shared lines followed by its own, so it adds
+  /// pins, rules and parameters to what is shared, and its single-value
+  /// directives — `SIZE`, `PAINTER`, `ID` — take the place of shared ones.
+  /// The other blocks' lines are blanked rather than removed, so every
+  /// diagnostic keeps the line number it has in the file.
+  static PdlParseResult _parseConfigured(
+    List<String> lines,
+    List<int> starts,
+    String assetDirectory,
+  ) {
+    // Keyed by what they say: a problem in a shared line is found once per
+    // configuration, and reported once.
+    final diagnostics = <String, PdlDiagnostic>{};
+    void report(PdlDiagnostic d) => diagnostics.putIfAbsent('$d', () => d);
+    void error(int line, String message) => report(PdlDiagnostic(line, message));
+
+    bool isId(String line) => RegExp(r'^ID(\s|$)').hasMatch(_stripComment(line));
+    final sharedEnd = starts.first;
+    final family = [
+      for (final line in lines.take(sharedEnd))
+        if (isId(line)) _unquote(_tokenize(_stripComment(line).trim()).skip(1).join(' ')),
+    ].lastOrNull;
+    if (family == null) {
+      error(0, 'missing ID — a configured part needs one of its own, shared by its configurations');
+    }
+
+    final parsed = <(int, String, PartDefinition)>[];
+    // Every option a block is written for, whether or not it parsed: one
+    // that failed already has its own error, not a missing one.
+    final written = <String>{};
+    String? selector;
+    for (var k = 0; k < starts.length; k++) {
+      final header = starts[k];
+      final end = k + 1 < starts.length ? starts[k + 1] : lines.length;
+      final tokens = _tokenize(_stripComment(lines[header]).trim());
+      if (tokens.length < 3) {
+        error(header + 1, 'CONFIGURATION needs a property and its value: CONFIGURATION type "NPN"');
+        continue;
+      }
+      final property = tokens[1];
+      final value = _unquote(tokens.skip(2).join(' '));
+      if (selector != null && property != selector) {
+        error(header + 1, 'every CONFIGURATION must choose by the same property, "$selector"');
+        continue;
+      }
+      selector = property;
+      written.add(value);
+
+      final ownId = lines.sublist(header + 1, end).any(isId);
+      if (!ownId) {
+        error(
+          header + 1,
+          'configuration "$value" needs an ID of its own — it is what a placed part saves',
+        );
+        continue;
+      }
+      final source = [
+        for (var i = 0; i < lines.length; i++)
+          if (i < sharedEnd)
+            (isId(lines[i]) ? '' : lines[i])
+          else if (i > header && i < end)
+            lines[i]
+          else
+            '',
+      ].join('\n');
+      final result = _parseOne(source, assetDirectory);
+      for (final d in result.diagnostics) {
+        // A file-level problem belongs to the configuration that has it.
+        report(
+          d.line == 0
+              ? PdlDiagnostic(
+                  header + 1,
+                  'in configuration "$value": ${d.message}',
+                  isError: d.isError,
+                )
+              : d,
+        );
+      }
+      if (result.definition case final definition?) parsed.add((header + 1, value, definition));
+    }
+
+    final selectorDef = parsed.isEmpty ? null : parsed.first.$3.properties[selector];
+    if (parsed.isNotEmpty &&
+        (selectorDef == null || selectorDef.type != PdlPropertyType.enumeration)) {
+      error(
+        starts.first + 1,
+        'CONFIGURATION chooses by "$selector", which PROPERTIES must declare as an enum',
+      );
+    }
+    final options = selectorDef?.options ?? const <String>[];
+    final seen = <String>{};
+    for (final (line, value, definition) in parsed) {
+      if (!options.contains(value)) {
+        error(line, '"$value" is not one of $selector\'s options: ${options.join(', ')}');
+      }
+      if (!seen.add(value)) error(line, 'a second CONFIGURATION for "$value"');
+      if (definition.id == family) {
+        error(line, 'configuration "$value" has the part\'s own ID — give it one of its own');
+      }
+    }
+    for (final option in options) {
+      if (!written.contains(option)) error(0, '$selector "$option" has no CONFIGURATION');
+    }
+    final ids = <String>{};
+    for (final (line, _, definition) in parsed) {
+      if (!ids.add(definition.id)) error(line, 'duplicate configuration ID "${definition.id}"');
+    }
+
+    final sorted = diagnostics.values.toList()..sort((a, b) => a.line.compareTo(b.line));
+    if (sorted.any((d) => d.isError)) return PdlParseResult(null, sorted, configurations: const []);
+
+    final configurations = [
+      for (final option in options)
+        for (final (_, value, definition) in parsed)
+          if (value == option)
+            _asConfiguration(
+              definition,
+              PartConfiguration(
+                family: family!,
+                property: selector!,
+                value: value,
+                isDefault: value == selectorDef!.defaultValue,
+              ),
+            ),
+    ];
+    return PdlParseResult(
+      configurations.firstWhere((d) => d.configuration!.isDefault),
+      sorted,
+      configurations: configurations,
+    );
+  }
+
+  /// [definition] as [configuration]: its choosing property defaults to the
+  /// configuration's own value, so a part placed as this one shows it.
+  static PartDefinition _asConfiguration(
+    PartDefinition definition,
+    PartConfiguration configuration,
+  ) {
+    final selector = definition.properties[configuration.property]!;
+    return PartDefinition(
+      id: definition.id,
+      name: definition.name,
+      visual: definition.visual,
+      pins: definition.pins,
+      description: definition.description,
+      category: definition.category,
+      aliases: definition.aliases,
+      properties: {
+        ...definition.properties,
+        configuration.property: PropertyDef(
+          type: selector.type,
+          defaultValue: configuration.value,
+          label: selector.label,
+          unit: selector.unit,
+          options: selector.options,
+        ),
+      },
+      state: definition.state,
+      behavior: definition.behavior,
+      logic: definition.logic,
+      spiceModel: definition.spiceModel,
+      configuration: configuration,
+    );
+  }
+
+  static PdlParseResult _parseOne(String source, String assetDirectory) {
     final diagnostics = <PdlDiagnostic>[];
     void error(int line, String message) => diagnostics.add(PdlDiagnostic(line, message));
     void warn(int line, String message) =>

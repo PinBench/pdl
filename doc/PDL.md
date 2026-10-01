@@ -34,10 +34,7 @@ shipped parts and draws them.
 | `tmp36`, `lm35` — analog temperature | `PHYSICS voltageSource` driven by a property, read by `analogRead` |
 | `soil_moisture` — capacitive probe | an inverted, offset output range in two steps of state |
 | `battery_9v` | `PHYSICS voltageSource`, like the coin cell; a `PAINTER` body |
-| `transistor_npn`, `transistor_pnp` | `PHYSICS npn`/`pnp` — three pins; one `PAINTER` shared by four parts |
-| `transistor_nmos`, `transistor_pmos` | `PHYSICS nmos`/`pmos` |
-| `power_nmos`, `power_pmos` — TO-220 | `PHYSICS nmos`/`pmos` with their own `vto` and `kp` |
-| `tip120` — Darlington, TO-220 | `PHYSICS npnDarlington` |
+| `transistor` — seven types, TO-92 and TO-220 | `CONFIGURATION` — one part picked by its Type: `PHYSICS npn`/`pnp`/`nmos`/`pmos`/`npnDarlington`, power MOSFETs with their own `vto` and `kp` |
 | `slide_switch_spdt` — SPDT | `PHYSICS spdt` thrown by an `enum` property; a `PAINTER` that slides its lever to match |
 | `seven_segment` — common cathode | `PHYSICS ledArray` of eight dies and two tied cathode pins; `LOGIC` into `STATE` per segment; a `PAINTER` that lights each |
 | `ir_receiver` — VS1838B | `PHYSICS resistor` only — its internal pull-up; the IR Remote part's presses arrive on OUT as timed NEC codes, played in by the engine |
@@ -124,6 +121,7 @@ body sizes so the part is drawn the size the real thing is.
 | `DESCRIPTION "<text>"` | no | Palette tooltip. |
 | `ORIGIN <x> <y>` | no | Part origin inside the footprint. Defaults to the centre. |
 | `LOGIC <name>` | no | Names a Dart behaviour — see [LOGIC](#logic). |
+| `CONFIGURATION <property> "<option>"` | no | Starts one configuration of a part with several — see [CONFIGURATION](#configuration). |
 
 ¹ One of `SVG`, `PAINTER` or a `VISUALS` section. A part with none draws
 nothing and is rejected; `SVG` and `PAINTER` together are rejected too, since
@@ -136,6 +134,60 @@ written back under the new one. The LDR shipped as `Photoresistor`.
 > **`ID` is permanent.** It is stored as `definitionId` on every placed
 > component in every saved `.cdl`. Changing it orphans them all. The name can
 > change freely; the id cannot.
+
+## CONFIGURATION
+
+One part in several configurations, picked by a property — the way one LED is
+any colour and one resistor any value, except that each configuration may
+differ in everything: size, pins, drawing, physics. The bundled `transistor`
+is NPN, PNP, a MOSFET or a TO-220 power part by its Type:
+
+```
+PART "Transistor"
+ID transistor
+CATEGORY basic
+
+PROPERTIES
+  type  enum  "NPN (2N3904)"  options:"NPN (2N3904),N-MOSFET (2N7000)"  label:"Type"
+
+CONFIGURATION type "NPN (2N3904)"
+ID transistor_npn
+ALIAS "2N3904"
+SIZE 40px 72px
+PAINTER transistor_npn
+PINS
+  collector 4px   68px  passive  "C"
+  base      20px  68px  passive  "B"
+  emitter   36px  68px  passive  "E"
+PHYSICS npn
+  c = collector
+  b = base
+  e = emitter
+
+CONFIGURATION type "N-MOSFET (2N7000)"
+ID transistor_nmos
+…
+```
+
+Everything before the first `CONFIGURATION` is shared. Each block runs to the
+next, and is read as the shared lines followed by its own: it adds pins,
+properties, rules and parameters to what is shared, and its single-value
+directives — `SIZE`, `PAINTER`, `DESCRIPTION` — take the place of shared ones.
+
+- The property must be an `enum` declared in the shared part, with a
+  `CONFIGURATION` for every option and none for anything else.
+- Every configuration needs an **`ID` of its own**: it is what a placed part
+  saves, and is as permanent as any other. The shared `ID` names the part as a
+  whole.
+- The palette lists the part once, as the configuration for the property's
+  default, and finds it by any configuration's `ALIAS`.
+
+Changing the property on the canvas swaps the placed part for that
+configuration. Each wire moves to the pin with the same id, or else to the pin
+in the same place in the new `PHYSICS` mapping — so listing every
+configuration's nodes in the same order (`c`, `b`, `e` and `d`, `g`, `s`) is
+what turns a collector into a drain. A wire whose pin has no counterpart is
+removed, and one undo brings the part and its wires back.
 
 ## PINS
 
@@ -408,8 +460,8 @@ is in the real one. The `led_array` logic writes each die's brightness into
 `STATE` under its pin's id.
 
 A power MOSFET is the same `nmos`/`pmos` element with bigger numbers: the
-`power_nmos` and `power_pmos` parts declare `vto` and `kp` near an IRLZ44N and
-an IRF9540N rather than adding a type.
+transistor's `power_nmos` and `power_pmos` configurations declare `vto` and
+`kp` near an IRLZ44N and an IRF9540N rather than adding a type.
 
 The solve is an operating point, so only DC parameters matter (`is`, `bf`,
 `br`, `vaf`, … and `vto`, `kp`, `lambda`). A MOSFET's gate is tied to its

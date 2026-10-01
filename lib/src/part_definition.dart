@@ -55,6 +55,11 @@ class const PartDefinition({
   /// practice, though nothing forbids both.
   final String? logic,
   final SpiceModelDef? spiceModel,
+
+  /// Which configuration of a part this is, when its `.pdl` describes one
+  /// part in several — a transistor that is NPN, PNP or a MOSFET depending on
+  /// its `type`. Null for a part with one configuration.
+  final PartConfiguration? configuration,
 }) {
   /// The pin with [id], or null. Linear because parts have a handful of pins;
   /// a map would cost more to build than it saves.
@@ -189,6 +194,28 @@ class const BehaviorRule({
   @override
   String toString() => '${target.name}.$key = $source';
 }
+
+/// One configuration of a part whose `.pdl` describes several, chosen by a
+/// property: the transistor whose `type` is `NPN`, say.
+///
+/// Every configuration is a complete [PartDefinition] with an ID of its own,
+/// which is what a placed part saves; they share the part's [family] ID, and
+/// differ in [value] — the option of the [property] each answers to.
+@immutable
+class const PartConfiguration({
+  /// The part's own ID, shared by all its configurations.
+  required final String family,
+
+  /// The enum property that picks a configuration.
+  required final String property,
+
+  /// The option of [property] this configuration is.
+  required final String value,
+
+  /// Whether this is the configuration a freshly placed part starts as: the
+  /// one for [property]'s default.
+  required final bool isDefault,
+});
 
 /// The type of an editable property, which decides its editor widget.
 enum PdlPropertyType() {
