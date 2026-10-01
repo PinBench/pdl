@@ -41,7 +41,7 @@ shipped parts and draws them.
 | `slide_switch_spdt` — SPDT | `PHYSICS spdt` thrown by an `enum` property; a `PAINTER` that slides its lever to match |
 | `seven_segment` — common cathode | `PHYSICS ledArray` of eight dies and two tied cathode pins; `LOGIC` into `STATE` per segment; a `PAINTER` that lights each |
 | `ir_receiver` — VS1838B | `PHYSICS resistor` only — its internal pull-up; the IR Remote part's presses arrive on OUT as timed NEC codes, played in by the engine |
-| `rgb_led` — common cathode | `PHYSICS rgbLed`, `LOGIC` reading a current per pin into `STATE`, and a `PAINTER` that lights up from that state |
+| `rgb_led` — common cathode | `PHYSICS rgbLed`, the `led_array` `LOGIC` reading a current per pin into `STATE`, and a `PAINTER` that lights up from that state |
 | `bh1750` — light, I²C | `LOGIC` serving a pointer-less register bank; opcodes tracked in `STATE` |
 | `mpu6050` — accelerometer + gyro, I²C | `LOGIC` serving registers the sketch configures; an address set by wiring AD0 |
 | `ds1307` — real-time clock, I²C | `LOGIC` keeping time on the simulated clock; an `enum` property |
@@ -397,9 +397,9 @@ base-emitter junction as in a TIP120: `r1` (8 kΩ) across the driver, `r2`
 An `rgbLed` maps each colour's anode — `r`, `g`, `b` — and the shared cathode
 `k`. The red die drops about 2 V at 20 mA, green and blue about 3 V, and each
 is measured like a single LED, so a `LOGIC` reads a colour's current with
-`context.spice.pinCurrent('<its anode pin>')`. The bundled part's `rgb_led`
-logic turns those into `state.red`, `state.green` and `state.blue`, which its
-painter reads to light the lens.
+`context.spice.pinCurrent('<its anode pin>')`. The bundled part uses the
+`led_array` logic below, which turns those into `state.red`, `state.green`
+and `state.blue`, and its painter reads them to light the lens.
 
 An `ledArray` generalises that to any number of dies on one cathode: each
 role but `k` maps a die's anode — a 7-segment display maps `a` to `g` and
