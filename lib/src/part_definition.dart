@@ -5,8 +5,8 @@ import 'geometry.dart';
 import 'pin.dart';
 import 'resistance.dart';
 
-/// A part described entirely by data — a `.pdl` file — rather than by a
-/// hand-written Dart painter.
+/// A part described by data — a `.pdl` file — rather than as a built-in part
+/// in Dart.
 ///
 /// This is how the catalog grows without code. A definition carries everything
 /// needed to place, draw, wire and simulate a component: its [visual] (an SVG
@@ -38,6 +38,12 @@ class const PartDefinition({
 
   /// Palette grouping, matching `PartCategory` names.
   final String? category,
+
+  /// Other names the part goes by — `Photoresistor` for an `LDR`. The palette
+  /// search matches them, and so does a `.cdl` type token, which is what keeps
+  /// a file written under a part's old name loading after a rename. The part
+  /// is always written under [name].
+  final List<String> aliases = const [],
   final Map<String, PropertyDef> properties = const {},
   final Map<String, StateDef> state = const {},
 
@@ -49,6 +55,11 @@ class const PartDefinition({
   /// practice, though nothing forbids both.
   final String? logic,
   final SpiceModelDef? spiceModel,
+
+  /// Which configuration of a part this is, when its `.pdl` describes one
+  /// part in several — a transistor that is NPN, PNP or a MOSFET depending on
+  /// its `type`. Null for a part with one configuration.
+  final PartConfiguration? configuration,
 }) {
   /// The pin with [id], or null. Linear because parts have a handful of pins;
   /// a map would cost more to build than it saves.
@@ -75,10 +86,11 @@ class const PartDefinition({
 
 /// How a [PartDefinition] is drawn.
 ///
-/// Either an [svgPath] — the common case for the static parts this format
-/// exists to make cheap — or a list of vector [shapes] for artwork that has to
-/// react to state. Both may be present: shapes draw over the SVG, which is how
-/// a static body gets a lit LED or a moving needle on top.
+/// The body comes from an [svgPath] — the common case for the static parts this
+/// format exists to make cheap — or from a [painter], a Dart painter the app
+/// registers under that name. Vector [shapes] draw over either, for artwork
+/// that has to react to state: that is how a static body gets a lit LED or a
+/// moving needle on top. A part may also be shapes alone.
 @immutable
 class const VisualDef({
   /// Footprint in canvas pixels. Authored in millimetres and converted at
@@ -89,6 +101,11 @@ class const VisualDef({
   /// Path of an SVG, resolved against the `assetDirectory` the file was
   /// parsed with — for the bundled parts, a Flutter asset key.
   final String? svgPath,
+
+  /// Names a painter registered in the app that draws the body instead of an
+  /// SVG — vector paths generated from a design tool, say. Only the drawing
+  /// is Dart; pins, properties and behaviour stay in the `.pdl`.
+  final String? painter,
   final List<ShapeDef> shapes = const [],
 
   /// Where the part's origin sits inside that footprint.
@@ -178,6 +195,28 @@ class const BehaviorRule({
   String toString() => '${target.name}.$key = $source';
 }
 
+/// One configuration of a part whose `.pdl` describes several, chosen by a
+/// property: the transistor whose `type` is `NPN`, say.
+///
+/// Every configuration is a complete [PartDefinition] with an ID of its own,
+/// which is what a placed part saves; they share the part's [family] ID, and
+/// differ in [value] — the option of the [property] each answers to.
+@immutable
+class const PartConfiguration({
+  /// The part's own ID, shared by all its configurations.
+  required final String family,
+
+  /// The enum property that picks a configuration.
+  required final String property,
+
+  /// The option of [property] this configuration is.
+  required final String value,
+
+  /// Whether this is the configuration a freshly placed part starts as: the
+  /// one for [property]'s default.
+  required final bool isDefault,
+});
+
 /// The type of an editable property, which decides its editor widget.
 enum PdlPropertyType() {
   number,
@@ -236,6 +275,40 @@ enum SpiceComponentType() {
   /// something a part could assemble.
   potentiometer,
 
+  /// Bipolar transistors, mapped `c`, `b`, `e`. Numeric `PHYSICS` parameters
+  /// are SPICE model parameters (`bf = 300`) over the engine's defaults.
+  npn,
+  pnp,
+
+  /// Darlington pairs — two bipolar transistors, the first driving the
+  /// second's base, with the TIP120's internal base-emitter resistors (`r1`
+  /// across the driver, `r2` across the output). Mapped `c`, `b`, `e`.
+  npnDarlington,
+  pnpDarlington,
+
+  /// A common-cathode RGB LED: three diodes, anodes mapped `r`, `g`, `b` and
+  /// their shared cathode `k`, each measured like a single LED so a logic can
+  /// read the current through every colour at its pin.
+  rgbLed,
+
+  /// A single-pole double-throw switch: the common `c` connected to `a` or to
+  /// `b`. Two resistors, closed and open, swapped by one alterable value,
+  /// `position` — 0 for `a`, 1 for `b` — so a `physics.position` rule throws
+  /// it mid-run.
+  spdt,
+
+  /// Any number of LEDs sharing a cathode — a 7-segment display, a bar graph.
+  /// Every mapped role but `k` is a die from that pin to the cathode `k`,
+  /// measured like a single LED; any other role starting `k` (`k2`) is a
+  /// second cathode pin, tied to the first. Numeric `is` and `n` set the
+  /// dies' model; without them they drop about 2 V, as red ones do.
+  ledArray,
+
+  /// Enhancement MOSFETs, mapped `d`, `g`, `s`, the body tied to the source.
+  /// Numeric parameters are level-1 SPICE model parameters (`vto`, `kp`).
+  nmos,
+  pmos,
+
   none,
 }
 
@@ -290,6 +363,15 @@ class const SpiceModelDef({
     'voltageSource' || 'vsource' => SpiceComponentType.voltageSource,
     'capacitor' => SpiceComponentType.capacitor,
     'currentSource' || 'isource' => SpiceComponentType.currentSource,
+    'npn' => SpiceComponentType.npn,
+    'pnp' => SpiceComponentType.pnp,
+    'npnDarlington' => SpiceComponentType.npnDarlington,
+    'pnpDarlington' => SpiceComponentType.pnpDarlington,
+    'rgbLed' => SpiceComponentType.rgbLed,
+    'spdt' => SpiceComponentType.spdt,
+    'ledArray' => SpiceComponentType.ledArray,
+    'nmos' => SpiceComponentType.nmos,
+    'pmos' => SpiceComponentType.pmos,
     _ => SpiceComponentType.none,
   };
 }
