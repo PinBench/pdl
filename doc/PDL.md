@@ -40,6 +40,7 @@ shipped parts and draws them.
 | `tip120` — Darlington, TO-220 | `PHYSICS npnDarlington` |
 | `slide_switch_spdt` — SPDT | `PHYSICS spdt` thrown by an `enum` property; a `PAINTER` that slides its lever to match |
 | `seven_segment` — common cathode | `PHYSICS ledArray` of eight dies and two tied cathode pins; `LOGIC` into `STATE` per segment; a `PAINTER` that lights each |
+| `ir_receiver` — VS1838B | `PHYSICS resistor` only: its internal pull-up, the honest model with no infrared source; a `PAINTER` body |
 | `rgb_led` — common cathode | `PHYSICS rgbLed`, `LOGIC` reading a current per pin into `STATE`, and a `PAINTER` that lights up from that state |
 | `bh1750` — light, I²C | `LOGIC` serving a pointer-less register bank; opcodes tracked in `STATE` |
 | `mpu6050` — accelerometer + gyro, I²C | `LOGIC` serving registers the sketch configures; an address set by wiring AD0 |
@@ -317,7 +318,7 @@ are all this file's. Only the drawing is code.
 
 This is the shape to reach for when the artwork comes from a design tool as
 vector paths rather than as an SVG file. `battery_9v`, `cr2032`,
-`capacitor_electrolytic`, the diodes, `ldr`, `rgb_led` and the transistors were drawn
+`capacitor_electrolytic`, the diodes, `ir_receiver`, `ldr`, `rgb_led` and the transistors were drawn
 in Figma, one layer per colour, and converted to Flutter paths with the
 Flutter Da Vinci plugin; their painters (`battery_9v_painter.dart`,
 `cr2032_painter.dart`, `electrolytic_capacitor_painter.dart`,
