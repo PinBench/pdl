@@ -40,7 +40,7 @@ shipped parts and draws them.
 | `tip120` — Darlington, TO-220 | `PHYSICS npnDarlington` |
 | `slide_switch_spdt` — SPDT | `PHYSICS spdt` thrown by an `enum` property; a `PAINTER` that slides its lever to match |
 | `seven_segment` — common cathode | `PHYSICS ledArray` of eight dies and two tied cathode pins; `LOGIC` into `STATE` per segment; a `PAINTER` that lights each |
-| `ir_receiver` — VS1838B | `PHYSICS resistor` only: its internal pull-up, the honest model with no infrared source; a `PAINTER` body |
+| `ir_receiver` — VS1838B | `PHYSICS resistor` only — its internal pull-up; the IR Remote part's presses arrive on OUT as timed NEC codes, played in by the engine |
 | `rgb_led` — common cathode | `PHYSICS rgbLed`, `LOGIC` reading a current per pin into `STATE`, and a `PAINTER` that lights up from that state |
 | `bh1750` — light, I²C | `LOGIC` serving a pointer-less register bank; opcodes tracked in `STATE` |
 | `mpu6050` — accelerometer + gyro, I²C | `LOGIC` serving registers the sketch configures; an address set by wiring AD0 |
